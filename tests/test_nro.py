@@ -97,7 +97,7 @@ def frames(n=24):
 
 call("onLoad", HOST+0x200)
 assert cpu.mem_read(HOST+0x200, 6) == struct.pack("<3H", 2, 0, 0)
-assert string(HOST+0x206) == "grill-x-eat 1.2.0"
+assert string(HOST+0x206) == "grill-x-eat 1.2.1"
 call("onInit")
 frames()
 assert len(events) == 1 and "disabled" in events[0]
@@ -271,15 +271,30 @@ def native(cpu, pc, size, data):
         labels.append(string(cpu.reg_read(arm.UC_ARM_REG_R3)))
     elif fn == 0x7310B8:
         write(mgr+0x15C, 0)
+    elif fn == 0x7313FC:
+        # The original kitchen update tail-calls the village music function.
+        cpu.reg_write(arm.UC_ARM_REG_R0, sound)
+        cpu.reg_write(arm.UC_ARM_REG_R1, cue)
+        cpu.reg_write(arm.UC_ARM_REG_PC, hooks[0x4E666C])
+        return
+    elif fn == 0x4E666C:
+        assert arg == sound
+        music.append(cpu.reg_read(arm.UC_ARM_REG_R1))
+        result = 1
     elif fn == 0x950BCC:
         result = 1
+    elif fn == 0x4EEF00:
+        # The native turn action starts and resolves the song on this same object.
+        assert arg == sound, f"BBQ result sent to {arg:#x}, expected {sound:#x}"
+        assert cpu.reg_read(arm.UC_ARM_REG_R1) == 0x82
+        assert cpu.reg_read(arm.UC_ARM_REG_R2) == 0
     elif fn == 0x1A5D5C:
         assert arg == kitchen and cpu.reg_read(arm.UC_ARM_REG_R1)==3
         write(kitchen+0x1C,1<<24)
         write(skill+0x20,10)
     elif fn in (0x65CBC4,0x54EDEC,0x54EE34,0x65CBA0,0x54533C,0x56E530,0x570468,0x56E538,
                 0x57033C,0x550354,0x56E6FC,0x54F260,0x1A695C,0x1A6ED0,0x2D57AC,0x2D51B4,
-                0x4EEF00,0x2831E0,0x2B6E94):
+                0x2831E0,0x2B6E94):
         pass
     elif fn == 0xB84140:
         result = res
@@ -352,10 +367,12 @@ for offset, first, second in sites:
     write(addr, int(first, 16))
     write(addr+4, int(second, 16))
     cpu.mem_protect(addr & ~4095, 4096, uc.UC_PROT_READ | uc.UC_PROT_EXEC)
-write(GAME+0x1838D98, GAME+0x18581C8)
+sound = SYSTEM+0x13000
+write(GAME+0x1838BE0, GAME+0x1896F5C)
+write(GAME+0x1896F5C, sound)
 buttons.clear()
 call("onInit")
-assert set(hooks) == {0x28813C, 0x2D51B4, 0x2D57AC, 0x7313FC}
+assert set(hooks) == {0x28813C, 0x2D51B4, 0x2D57AC, 0x7313FC, 0x4E666C}
 
 def callback(fn, arg=HUNTER, ret=HOST+0x100):
     cpu.reg_write(arm.UC_ARM_REG_SP, HOST+0xF000)
@@ -373,6 +390,7 @@ def tap(key):
     frames(1)
 
 labels = []
+music = []
 write(win, win+0x200)
 write(win+0x240, GAME+0x7310B8)
 write(win+0x34, win+0x300)
@@ -404,12 +422,20 @@ def selector():
     assert byte(win+0x85) == int(not raw_meat)
 
 def order_meal():
+    global cue
     selector()
     if raw_meat:
         tap(15)
         callback(0x7313FC, win)
     assert byte(win+0x85) == 1
     tap(0)
+    music.clear()
+    for cue in (3, 1, 5, 10):
+        callback(0x7313FC, win)
+    assert music == [10]  # Only kitchen track changes are suppressed.
+    cue = 1
+    callback(0x7313FC, win+0x800)
+    assert music == [10, 1]  # Other windows still reach the original.
     write(win+4, 12)
     callback(0x7313FC, win)
     frames(2)
@@ -475,6 +501,7 @@ for language, item in ((1,44),(1,1719),(3,44),(3,1719)):
     frames(48)
     raw_meat = 0
     before = calls.count(0x1A5D5C)
+    results = calls.count(0x4EEF00)
     selector()
     tap(1)
     callback(0x7313FC, win)
@@ -497,6 +524,7 @@ for language, item in ((1,44),(1,1719),(3,44),(3,1719)):
     clean(7)
     assert calls.count(0x1A5D5C) == before
     assert not byte(kitchen+0x1F)
+    assert calls.count(0x4EEF00) == results
     order_meal()
     write(HUNTER+0x32D8, 2)
     callback(0x2D51B4)
@@ -521,8 +549,14 @@ for language, item in ((1,44),(1,1719),(3,44),(3,1719)):
     frames(2)
     callback(0x2D51B4)
     assert calls[-1] == 0x2D51B4
+    assert calls.count(0x4EEF00) == results+1
     put_half(act, 0)
     frames(2)
     clean(7)
     assert calls.count(0x1A5D5C) == before+1
 print("Native BBQ OK: both spits, item checks, hit, retry, perfect lift, single payment and manual roast")
+music.clear()
+for cue in (1, 3, 5):
+    callback(0x7313FC, win)
+assert music == [1, 3, 5]
+print("Audio OK: kitchen cues scoped to spit orders, normal village music and native BBQ result")

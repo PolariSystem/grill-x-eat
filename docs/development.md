@@ -19,6 +19,14 @@ The script compiles the ARM32 plugin with Zig 0.13.0, converts the linked image 
 - English uses game language ID 1. Spanish uses ID 3 and the translations in `src/locales/es.inc`. A missing locale disables the new interaction. Other language packs need their own resource paths, label checks and in-game validation.
 - The order stores the selected dish, sauce and payment method. Payment runs only after the successful lift and a final check of the hunter and meal record. Manual cooking returns control to the original game.
 
+## Audio fix in 1.2.1
+
+The village kitchen requests music changes while the player chooses a meal. During a quest, that track could keep looping after the hunter put the spit away. The plugin now skips cues 1, 3 and 5 only while the native kitchen updates the spit order. Normal village orders still reach the original music handler. Automatic cooking also sends the perfect result to the same sound manager that started the spit song.
+
+The ARM tests check the result target, cue forwarding and scope. For an in-game check, enter quest 101 without eating, take the Portable Spit, choose Eat and stay in camp for at least 14 seconds after the lift. Compare the audio with a manual roast. The cooking tune and success sound should play once, followed by camp ambience.
+
+Offline game audio captured in English with the plugin alone and in Spanish with 15 mods confirmed the loop was gone. Both meals raised maximum health from 100 to 110. The regular BBQ Spit was covered by the ARM tests. Multiplayer audio remains untested.
+
 ## Verification for 1.2.0
 
 The automated tests cover both spit IDs in English and Spanish, masked and unmasked meat counts, cancellation, interrupted orders, a successful retry, one payment, manual cooking after eating, resource load failures and context changes. They also check that holding L and R or pressing confirm at the former table location does not open a menu.

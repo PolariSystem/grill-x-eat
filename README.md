@@ -4,7 +4,9 @@
 
 Forgot to eat before leaving the village? Take out your **BBQ Spit** or **Portable Spit** during a quest. Choose **Eat** to order a canteen meal, or **Cook Meat** to play the usual timing minigame.
 
-**[Download grill-x-eat 1.2.0](https://github.com/PolariSystem/grill-x-eat/releases/download/v1.2.0/grill-x-eat-1.2.0.zip)** · [Installation](#installation) · [Controls](#controls) · [Testing and source](docs/development.md)
+**[Download grill-x-eat 1.2.1](https://github.com/PolariSystem/grill-x-eat/releases/download/v1.2.1/grill-x-eat-1.2.1.zip)** · [GameBanana](https://gamebanana.com/mods/759048) · [Installation](#installation) · [Controls](#controls) · [Testing and source](docs/development.md)
+
+**What's new in 1.2.1** — The kitchen music no longer loops after you put the spit away. You hear the cooking tune and the perfect roast sound, then the usual quest audio returns without changing areas.
 
 ![The hunter waits at the grill while the BBQ Spit menu offers Cook Meat and Eat](docs/images/selector.png)
 
@@ -13,10 +15,12 @@ Forgot to eat before leaving the village? Take out your **BBQ Spit** or **Portab
 Tested in single-player on Windows with **MHGURecomp 0.22.4**, **Forge 2.0.0** and **Monster Hunter Generations Ultimate 1.4.0**.
 
 1. Close the game. If you used the earlier Camp Canteen build, move its folder out of `mods`. Running both plugins together can cause conflicts.
-2. Extract **grill-x-eat-1.2.0.zip** into the `mods` folder next to `mhgurecomp.exe`. Use the mod ZIP from Releases. GitHub's source archives do not include a compiled plugin.
+2. Extract **grill-x-eat-1.2.1.zip** into the `mods` folder next to `mhgurecomp.exe`. Use the mod ZIP from Releases. GitHub's source archives do not include a compiled plugin.
 3. Check that `mods/grill-x-eat/manifest.json` and `mods/grill-x-eat/romfs/nativeNX/plugins/grill_x_eat.nro` exist. Start the game.
 
-To uninstall, close the game and move the `grill-x-eat` folder out of `mods`.
+**Upgrading from 1.2.0?** Close the game and replace the contents of your existing mod folder with the files inside the ZIP's `grill-x-eat` folder. If you use `0-grill-x-eat` to load before `0-mhgu-sdk`, keep that folder name. Make sure only one copy of `grill_x_eat.nro` is installed.
+
+To uninstall, close the game and move the mod folder out of `mods`.
 
 **Language** follows the game. Select English or Spanish in the title screen's Options menu and let the game restart. The launcher interface can use a different language. In other game languages, the plugin leaves the original BBQ behavior in place.
 

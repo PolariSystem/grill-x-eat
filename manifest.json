@@ -2,7 +2,7 @@
   "manifest_version": 1,
   "id": "polarisystem/grill-x-eat",
   "name": "grill-x-eat",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "authors": ["PolariSystem"],
   "description": "Use a BBQ Spit or Portable Spit to cook meat or order a meal during a quest. English and Spanish. MHGU 1.4.0, Forge 2.0.0.",
   "gamebananalink": "",

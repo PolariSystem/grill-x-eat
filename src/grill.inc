@@ -5,6 +5,8 @@ extern Hook forge_hook_create(void *,void *,void **);
 typedef int (*Amount)(Addr,unsigned);
 static Amount amount;
 static Unary turn,order,raise_meat;
+static unsigned (*village_music)(Addr,unsigned);
+static bool in_spit_order;
 static Addr owner;
 static bool can_eat(Addr h) {
     Addr sys=SLOT(SYSTEM), k=SLOT(KITCHEN);
@@ -23,6 +25,7 @@ static int count_meat(Addr h,unsigned id) {
 typedef void (*Call)(Addr,unsigned,unsigned,unsigned);
 typedef void (*Pair)(Addr,unsigned);
 typedef void (*Triple)(Addr,unsigned,unsigned);
+enum { BBQ_SOUND = 0x1896F5C };
 enum { FREE, SETUP, CHOICE, ROAST, ORDER, READY, AUTO, LIFT, DONE, CANCEL };
 static unsigned step,buttons,choice,area,dish,sauce,pay;
 static bool action(Addr h,unsigned id) { return U16(h+0x2506)==1 && U16(h+0x250a)==id; }
@@ -45,7 +48,10 @@ static void on_turn(Addr h) {
     // Take only the sound and victory action, never the item exchange.
     if(word(h+0x32d8)==2) {
         step=LIFT;
-        ((Triple)(base+0x4eef00))(SLOT(0x18581c8),0x82,0);
+        // Use the same sound manager as the native start (0x2D5264)
+        // and perfect finish (0x2D55E0) so the result ends the spit song.
+        Addr sound=SLOT(BBQ_SOUND);
+        if(valid(sound)) ((Triple)(base+0x4eef00))(sound,0x82,0);
         ((Call)(base+0x2831e0))(h,1,0x48,0);
         forge_log(INFO,"[BBQ] perfect");
         return;
@@ -103,6 +109,12 @@ static void native_panel(Addr w) {
         ((Call)(base+0x56e6fc))(p,8+i,2,color);
     }
 }
+// The village kitchen normally changes music as the order advances. There
+// is no village scene transition to restore the previous track in a quest.
+static unsigned on_village_music(Addr sound,unsigned cue) {
+    if(in_spit_order && (cue==1 || cue==3 || cue==5)) return 0;
+    return village_music(sound,cue);
+}
 static void on_order(Addr w) {
     if(w==svc.window && step==CHOICE){native_panel(w);return;}
     if(w==svc.window && step==ROAST){close_order(w);return;}
@@ -120,6 +132,10 @@ static void on_order(Addr w) {
             forge_log(INFO,"[BBQ] dish=%u sauce=%u pay=%u",dish,sauce,pay);
             step=READY;close_order(w);return;
         }
+        in_spit_order=true;
+        order(w);
+        in_spit_order=false;
+        return;
     }
     order(w);
 }
@@ -194,9 +210,9 @@ static void init_grill(void) {
         {0x54533C,0xE5903298,0xE1530001}, {0x56E538,0xE59F3014,0xE79F3003},
         {0x56E530,0xE5900024,0xEAFF5C3D}, {0x4EEF00,0xE1A02000,0xE3510004},
         {0x1A695C,0xE92D4BF0,0xE1A05002}, {0x1A6ED0,0xE92D4830,0xE1A04000},
-        {0x1A5D5C,0xE92D47F0,0xE24DD010}
+        {0x1A5D5C,0xE92D47F0,0xE24DD010}, {0x4E666C,0xE92D4BF0,0xED2D8B04}
     };
-    if(SLOT(0x1838D98)!=base+0x18581C8)return;
+    if(SLOT(0x1838BE0)!=base+BBQ_SOUND)return;
     for(unsigned i=0;i<COUNT(sites);i++){
         const unsigned *a=sites[i];
         if(SLOT(a[0])!=a[1] || SLOT(a[0]+4)!=a[2]){
@@ -204,6 +220,8 @@ static void init_grill(void) {
             return;
         }
     }
+    forge_hook_create((void*)(base+0x4e666c),on_village_music,(void**)&village_music);
+    if(!village_music)return;
     forge_hook_create((void*)(base+0x7313fc),on_order,(void**)&order);
     forge_hook_create((void*)(base+0x2D57AC),on_raise,(void**)&raise_meat);
     forge_hook_create((void*)(base+0x2D51B4),on_turn,(void**)&turn);

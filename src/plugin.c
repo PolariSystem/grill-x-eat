@@ -138,7 +138,7 @@ EXPORT void forge_onLoad(ForgePluginInfo *info) {
     if (!info) return;
     info->major = 2;
     info->minor = info->patch = 0;
-    static const char name[] = "grill-x-eat 1.2.0";
+    static const char name[] = "grill-x-eat 1.2.1";
     for (unsigned i = 0; i < sizeof info->name; i++)
         info->name[i] = i < sizeof name ? name[i] : 0;
 }
@@ -151,7 +151,7 @@ EXPORT void forge_onInit(void) {
     init_meal_probe(base);
     interactive = meal_supported && canteen_compatible();
     if (interactive) init_grill();
-    if (base) forge_log(INFO, "[grill-x-eat] 1.2.0 ready, interactive=%u", interactive);
+    if (base) forge_log(INFO, "[grill-x-eat] 1.2.1 ready, interactive=%u", interactive);
     else forge_log(WARN, "[grill-x-eat] disabled: MHGU 1.4.0 signature mismatch");
 }
 
